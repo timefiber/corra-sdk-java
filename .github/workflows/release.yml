@@ -1,0 +1,132 @@
+# Release: on a tag vX.Y.Z, verify, sign and upload the Corra SDK for Java to Maven Central (Central Portal),
+# attest build provenance and create the GitHub release. See RELEASING.md.
+#
+# Environment `maven-central` (required reviewers recommended) holds the secrets:
+#   MAVEN_CENTRAL_USERNAME, MAVEN_CENTRAL_PASSWORD  Central Portal user token (central.sonatype.com > View Account)
+#   SIGNING_KEY                                       ASCII-armoured OpenPGP private key (gpg --armor --export-secret-keys)
+#   SIGNING_KEY_PASSWORD                              its passphrase
+# Optional repository variable MAVEN_CENTRAL_AUTOMATIC_PUBLISHING=true publishes without the manual
+# "Publish" click in the Central Portal (default false: the upload is validated and waits for a person).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GRADLE_TOOLCHAINS: -Porg.gradle.java.installations.fromEnv=JAVA_HOME_11_X64,JAVA_HOME_17_X64,JAVA_HOME_21_X64
+
+jobs:
+  verify:
+    name: Verify the tag and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Tag matches the version and the changelog
+        run: |
+          version="$(sed -n 's/^version=//p' gradle.properties)"
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version=${version} in gradle.properties"; exit 1
+          fi
+          if ! grep -Eq "^## \[${version//./\\.}\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no dated '## [${version}] - YYYY-MM-DD' section"; exit 1
+          fi
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            11
+            21
+            17
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # A release never reads or writes the shared Gradle cache.
+          cache-disabled: true
+      - name: Build and test on Java 11, 17 and 21
+        run: ./gradlew --no-daemon --no-build-cache "$GRADLE_TOOLCHAINS" build testJava11 testJava21 aggregateJavadoc
+
+  publish:
+    name: Publish to Maven Central
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: maven-central
+      url: https://central.sonatype.com/publishing/deployments
+    permissions:
+      contents: read
+      id-token: write      # build provenance attestation (Sigstore)
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
+      - name: Sign, upload and validate (Central Portal)
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          ORG_GRADLE_PROJECT_mavenCentralAutomaticPublishing: ${{ vars.MAVEN_CENTRAL_AUTOMATIC_PUBLISHING || 'false' }}
+        run: |
+          for v in ORG_GRADLE_PROJECT_mavenCentralUsername ORG_GRADLE_PROJECT_mavenCentralPassword ORG_GRADLE_PROJECT_signingInMemoryKey; do
+            if [ -z "${!v}" ]; then echo "::error::Secret for ${v#ORG_GRADLE_PROJECT_} is not set in the maven-central environment"; exit 1; fi
+          done
+          # The same signed artifacts also go to build/repo for the attestation and the GitHub release.
+          ./gradlew --no-daemon --no-build-cache publishAllPublicationsToLocalRepository publishToMavenCentral
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            build/repo/**/*.jar
+            build/repo/**/*.pom
+      - uses: actions/upload-artifact@v7
+        with:
+          name: maven-repo
+          path: build/repo/
+          retention-days: 30
+
+  github-release:
+    name: GitHub release
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: maven-repo
+          path: maven-repo
+      - name: Create the release from the changelog section
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          mapfile -t files < <(find maven-repo -type f \( -name '*.jar' -o -name '*.pom' -o -name '*.asc' -o -name '*.module' \) ! -name '*.sha*' ! -name '*.md5' | sort)
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Corra SDK for Java ${version}" --notes-file notes.md "${files[@]}"
