@@ -1,0 +1,10 @@
+<!-- logback.xml: the SDK logs through SLF4J under co.timefiber.corra; tokens and secrets are redacted. -->
+<configuration>
+  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder><pattern>%d %-5level %logger{36} - %msg%n</pattern></encoder>
+  </appender>
+  <logger name="co.timefiber.corra" level="INFO"/>
+  <!-- One line per HTTP attempt: operation, status, latency, attempt, request id. -->
+  <logger name="co.timefiber.corra.request" level="DEBUG"/>
+  <root level="WARN"><appender-ref ref="STDOUT"/></root>
+</configuration>

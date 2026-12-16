@@ -1,0 +1,64 @@
+# CI: build, test and document the Corra SDK for Java on every push and pull request.
+# Gradle runs on JDK 17; the same tests run on Java 11, 17 and 21 (toolchains `testJava11`, `test`, `testJava21`).
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Use the JDKs setup-java installed instead of downloading toolchains.
+  GRADLE_TOOLCHAINS: -Porg.gradle.java.installations.fromEnv=JAVA_HOME_11_X64,JAVA_HOME_17_X64,JAVA_HOME_21_X64
+
+jobs:
+  test:
+    name: Java ${{ matrix.java }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - java: "11"
+            tasks: testJava11
+          - java: "17"
+            # Compile (--release 11), generate, test, javadoc + sources jars, the aggregated API reference and a
+            # local publication (POM, module metadata) to prove the release artifacts build.
+            tasks: build aggregateJavadoc publishAllPublicationsToLocalRepository
+          - java: "21"
+            tasks: testJava21
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          # The last version listed becomes JAVA_HOME (Gradle runs on 17).
+          java-version: |
+            ${{ matrix.java }}
+            17
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Only builds of the default branch write the Gradle cache.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Gradle ${{ matrix.tasks }}
+        run: ./gradlew --no-daemon "$GRADLE_TOOLCHAINS" ${{ matrix.tasks }}
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-java-${{ matrix.java }}
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
+          retention-days: 7

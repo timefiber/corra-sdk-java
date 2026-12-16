@@ -1,0 +1,33 @@
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>{{ sdk.group_id }}</groupId>
+      <artifactId>corra-sdk-bom</artifactId>
+      <version>{{ sdk.current_version }}</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
+
+<dependencies>
+  <!-- Add the clients you use; versions come from the BOM. -->
+  <dependency>
+    <groupId>{{ sdk.group_id }}</groupId>
+    <artifactId>datawarehouse</artifactId>
+  </dependency>
+  <dependency>
+    <groupId>{{ sdk.group_id }}</groupId>
+    <artifactId>intelligence</artifactId>
+  </dependency>
+  <dependency>
+    <groupId>{{ sdk.group_id }}</groupId>
+    <artifactId>dbaas</artifactId>
+  </dependency>
+  <!-- The SDK logs through SLF4J: add a binding such as Logback. -->
+  <dependency>
+    <groupId>ch.qos.logback</groupId>
+    <artifactId>logback-classic</artifactId>
+    <version>1.5.15</version>
+  </dependency>
+</dependencies>
