@@ -6,7 +6,7 @@ All notable changes to the Corra SDK for Java. The format follows
 
 ## [Unreleased]
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-16
 
 First public release.
 
