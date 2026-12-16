@@ -14,11 +14,11 @@ plugins {
     id("com.vanniktech.maven.publish") version "0.37.0" apply false
 }
 
-val jacksonVersion = "2.18.2"
-val slf4jVersion = "2.0.16"
+val jacksonVersion = "2.23.1"
+val slf4jVersion = "2.0.20"
 val junitVersion = "5.11.4"
-val wiremockVersion = "3.10.0"
-val logbackVersion = "1.5.15"
+val wiremockVersion = "3.13.2"
+val logbackVersion = "1.6.8"
 
 val publishedModules = mapOf(
     "core" to "corra-core",
