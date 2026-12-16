@@ -3,7 +3,8 @@
 
     scripts/export-doc-snippets.py ../tf-corra-docs/content/snippets/java
 
-Java samples live in services/*/src/test/java/co/timefiber/corra/examples/ between
+Java samples live in services/*/src/test/java/co/timefiber/corra/examples/ (and mcp/src/test/java/... for the
+corra-mcp add-on) between
 "// snippet-start:<name>" and "// snippet-end:<name>"; every one runs against a mock server (WireMock)
 in `./gradlew test`. docs-snippets/ holds the samples that
 are not Java (install, logging). Every file is written as <name>.<ext>; the docs build renders the
@@ -22,7 +23,9 @@ END = re.compile(r"^\s*// snippet-end:([a-z0-9-]+)\s*$")
 
 def extract():
     found = {}
-    for f in sorted(ROOT.glob("services/*/src/test/java/co/timefiber/corra/examples/*.java")):
+    files = list(ROOT.glob("services/*/src/test/java/co/timefiber/corra/examples/*.java"))
+    files += list(ROOT.glob("mcp/src/test/java/co/timefiber/corra/examples/*.java"))
+    for f in sorted(files):
         name, buf = None, []
         for line in f.read_text().splitlines():
             m = START.match(line)

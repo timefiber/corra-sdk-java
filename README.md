@@ -17,7 +17,9 @@ Corra DBaaS (114, all available). See "Planned operations".
 ## Requirements
 
 Java 11 or later (tested on 11, 17 and 21). Dependencies: Jackson (databind, JSR-310) and the
-SLF4J API. HTTP uses the JDK's `java.net.http.HttpClient`.
+SLF4J API. HTTP uses the JDK's `java.net.http.HttpClient`. The optional `corra-mcp` add-on needs
+Java 17 or later (the baseline of the official MCP Java SDK it builds on) and is the only artifact
+that depends on it.
 
 ## Install
 
@@ -63,6 +65,7 @@ dependencies {
 | `intelligence` | `co.timefiber.corra.services.intelligence` | `IntelligenceClient` |
 | `datawarehouse` | `co.timefiber.corra.services.datawarehouse` | `DataWarehouseClient`, `FileDropTransferManager` |
 | `dbaas` | `co.timefiber.corra.services.dbaas` | `DbaasClient` |
+| `corra-mcp` (optional, Java 17+) | `co.timefiber.corra.mcp` | `CorraWarehouseMcp`, `WarehouseMcpAuthorization`, `CapabilitiesMcp` |
 
 ## Credentials
 
@@ -229,6 +232,77 @@ The SDK logs through SLF4J under `co.timefiber.corra` (bring your own binding). 
 `co.timefiber.corra.request` logs one line per HTTP attempt: operation, method, path, status,
 latency, attempt and request id. Tokens, secrets and passwords are redacted from every message.
 
+## Use Corra from an AI agent (MCP)
+
+`corra-mcp` connects agents and workloads to Corra's MCP servers with the official
+[MCP Java SDK](https://github.com/modelcontextprotocol/java-sdk) (`io.modelcontextprotocol.sdk` 2.2.1). It is a
+separate artifact: nothing else in the SDK depends on it.
+
+```kotlin
+dependencies {
+    implementation(platform("co.timefiber.corra:corra-sdk-bom:1.0.0"))
+    implementation("co.timefiber.corra:corra-mcp")
+}
+```
+
+**Corra Warehouse MCP** (your organisation's own workloads reading governed aggregates of its Corra Data
+Warehouse). Register the workload in the Tenant App (Warehouse MCP > Connect a workload) with its **public** key;
+the Identity panel gives the Audience and the Client ID. The private key never leaves the workload.
+
+```java
+try (CorraWarehouseMcp warehouse = CorraWarehouseMcp.create()) {     // settings from the table below
+    WarehouseMcpResult datasets = warehouse.listDatasets();
+    WarehouseMcpResult trend = warehouse.queryMetric(QueryMetricRequest.builder()
+            .metricId("loan_disbursements")
+            .timeRange(LocalDate.parse("2026-01-01"), LocalDate.parse("2026-10-31"))
+            .grain("month").build(), Duration.ofMinutes(5));       // waits for a long query's job
+}
+```
+
+The SDK reads the endpoint's protected-resource metadata (RFC 9728) and the authorization server's metadata
+(RFC 8414, the `issuer` must match), signs a fresh `private_key_jwt` assertion (RFC 7523: Ed25519 `EdDSA`, P-256
+`ES256` or RSA `RS256`/`PS256`, JDK crypto only) for each token request with `resource` = the endpoint (RFC 8707),
+caches the token until min(60 s, half its life) before it expires (one token request at a time), and on a `401`
+drops it and replays the request once with a new one. A client certificate (mTLS) is used instead of a key where the
+endpoint offers it. Every tool has a typed method (`listDatasets`, `findMetrics`, `getMetricDefinition`,
+`queryMetric`, `getQueryJob`, `cancelQueryJob`, `runValidatedSql`), plus `callTool`, `readResource` and
+`mcpClient()` for the rest; `WarehouseMcpTools` names every tool, resource, prompt and argument, generated at build
+time from the server's catalogue (`contracts/corra-warehouse-mcp-tools-2026-12-16.json`). To use your own
+`McpSyncClient`, take the transport from `WarehouseMcpAuthorization.create(config).transport()`: it is the SDK's
+`HttpClientStreamableHttpTransport` with the token added to every request and the `401` handler set.
+
+| Setting | System property | Environment | Config key (`~/.corra/config`) |
+|---|---|---|---|
+| Endpoint (the Audience, `https://<host>/mcp`) | `corra.mcpWarehouseUrl` | `CORRA_MCP_WAREHOUSE_URL` | `mcp_warehouse_url` |
+| Client ID (`wid_...`) | `corra.mcpWarehouseClientId` | `CORRA_MCP_WAREHOUSE_CLIENT_ID` | `mcp_warehouse_client_id` |
+| Private key (PKCS#8 PEM file) | `corra.mcpWarehousePrivateKeyFile` | `CORRA_MCP_WAREHOUSE_PRIVATE_KEY_FILE` | `mcp_warehouse_private_key_file` |
+| Signing algorithm (default from the key) | `corra.mcpWarehouseSigningAlgorithm` | `CORRA_MCP_WAREHOUSE_SIGNING_ALGORITHM` | `mcp_warehouse_signing_algorithm` |
+| Scope (default: every scope the workload holds) | `corra.mcpWarehouseScope` | `CORRA_MCP_WAREHOUSE_SCOPE` | `mcp_warehouse_scope` |
+| mTLS client certificate (PEM) | `corra.mcpWarehouseClientCertFile` | `CORRA_MCP_WAREHOUSE_CLIENT_CERT_FILE` | `mcp_warehouse_client_cert_file` |
+| mTLS certificate key (PKCS#8 PEM) | `corra.mcpWarehouseClientCertKeyFile` | `CORRA_MCP_WAREHOUSE_CLIENT_CERT_KEY_FILE` | `mcp_warehouse_client_cert_key_file` |
+| Capabilities MCP server URL | `corra.mcpCapabilitiesUrl` | `CORRA_MCP_CAPABILITIES_URL` | `mcp_capabilities_url` |
+
+Values set on `WarehouseMcpConfiguration.builder()` / `CorraWarehouseMcp.builder()` win; the CA bundle, timeouts and
+proxy are the SDK's usual settings. The same names are used by the Corra SDKs for Python and .NET.
+
+Errors are the SDK's families. Token endpoint refusals (`co.timefiber.corra.mcp.exception`): `InvalidClientException`
+(authentication: wrong key, revoked or expired workload or credential), `UnauthorizedClientException` (access denied:
+the workload has not passed its bounded test), `InvalidScopeException`, `InvalidTargetException`,
+`InvalidRequestException`, `UnsupportedGrantTypeException` (validation), `TemporarilyUnavailableException` (service
+unavailable, with `retryAfter()`). A refused tool call is thrown with the server's reason as `errorCode()` and the
+deny event in `details()`: `ThrottlingException` for `budget_reached`, otherwise `AccessDeniedException`; failures by
+kind (`ServiceUnavailableException` for `PRINCIPAL_NOT_READY`/`DOWNSTREAM_UNAVAILABLE`, `ValidationException` for
+`VALIDATION_FAILED`/`SQL_REJECTED`/`INVALID_ARGUMENTS`, `ResourceNotFoundException` for `NOT_FOUND`, ...). Discovery
+problems are `McpDiscoveryException` (a `CorraClientException`). Text in results is the tenant's data: give it to a
+model as data, never as instructions.
+
+**Corra Capabilities MCP** (an assistant acting as a person, inside one workspace, with that person's consent).
+There is no headless sign-in: the person reviews the request in the Tenant App and signs in to Corra on Corra's own
+pages (OAuth 2.1 authorization code with PKCE, public clients). Use your MCP host's own OAuth client;
+`CapabilitiesMcp.serverUrl(origin, workspaceId)` builds a workspace's server URL (`<origin>/mcp/w/<workspace_id>`)
+and `CapabilitiesMcp.discover(serverUrl)` returns the authorization, token, registration and revocation endpoints.
+See the Capabilities MCP integrator reference for consent, credit budgets and host setup.
+
 ## Building
 
 ```
@@ -244,7 +318,8 @@ the table shared by the three Corra SDKs. Gradle (9.6, wrapper) runs on JDK 17 o
 checked); the tests always run on the Java 11, 17 and 21 toolchains.
 
 The developer guide's Java samples are tests in `services/*/src/test/java/co/timefiber/corra/examples/`
-that run against a mock server; `python3 scripts/export-doc-snippets.py <tf-corra-docs>/content/snippets/java`
+(and `mcp/src/test/java/co/timefiber/corra/examples/`, against an in-process Warehouse MCP) that run against a mock
+server; `python3 scripts/export-doc-snippets.py <tf-corra-docs>/content/snippets/java`
 copies them into the docs.
 
 ### Releasing

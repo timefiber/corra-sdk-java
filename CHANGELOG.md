@@ -34,6 +34,26 @@ First public release.
   `waitUntilOperationCompleted`, `waitUntilBackupSucceeded` is `waitUntilBackupCompleted`.
 - `waitUntilUploadLoaded` ends with a `WaiterFailureException` when the load is held or failed.
 
+### Added (MCP add-on)
+- `corra-mcp` (optional artifact in the BOM, Java 17+, on the official MCP Java SDK `io.modelcontextprotocol.sdk`
+  2.2.1): connect agents to the Corra Warehouse MCP with OAuth client credentials (`private_key_jwt` signed with JDK
+  crypto: `EdDSA`, `ES256`, `RS256`, `PS256`; or mTLS), RFC 9728 / RFC 8414 discovery with `resource` and `issuer`
+  checks, a token cache renewed min(60 s, half its life) before expiry with one request at a time, and a `401` replay
+  with a new token (`WarehouseMcpAuthorization` plugs into `HttpClientStreamableHttpTransport`).
+- `CorraWarehouseMcp`: a typed method per tool (`listDatasets`, `findMetrics`, `getMetricDefinition`, `queryMetric`
+  with job polling, `getQueryJob`, `cancelQueryJob`, `runValidatedSql`), `readResource`, `callTool`.
+- `WarehouseMcpTools`: tool, resource, prompt and argument names generated at build time from the Warehouse MCP
+  catalogue (`contracts/corra-warehouse-mcp-tools-2026-12-16.json`, sha256 in `contracts/SOURCES.md`).
+- Settings `CORRA_MCP_WAREHOUSE_URL`, `_CLIENT_ID`, `_PRIVATE_KEY_FILE`, `_SIGNING_ALGORITHM`, `_SCOPE`,
+  `_CLIENT_CERT_FILE`, `_CLIENT_CERT_KEY_FILE` and `CORRA_MCP_CAPABILITIES_URL` (also `~/.corra/config` keys and
+  `corra.mcp...` system properties), the same as in the Corra SDKs for Python and .NET.
+- Errors in the SDK's families: token endpoint refusals (`InvalidClientException`, `UnauthorizedClientException`,
+  `InvalidScopeException`, `TemporarilyUnavailableException`, ...), tool denials (`AccessDeniedException`,
+  `ThrottlingException` for `budget_reached`) and failures by kind; `McpDiscoveryException`.
+- `CapabilitiesMcp`: Corra Capabilities MCP server URLs and OAuth discovery (no headless sign-in: the person
+  consents in the Tenant App).
+- Developer guide sample `mcp-warehouse-java` (run against an in-process Warehouse MCP).
+
 ### Added
 - `responseMetadata()`: `idempotencyReplayed()`, `rateLimit()`, `deprecation()`; deprecation WARN once per
   client and operation on `co.timefiber.corra.deprecation`.
