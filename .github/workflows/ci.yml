@@ -1,5 +1,6 @@
 # CI: build, test and document the Corra SDK for Java on every push and pull request.
 # Gradle runs on JDK 17; the same tests run on Java 11, 17 and 21 (toolchains `testJava11`, `test`, `testJava21`).
+# The optional corra-mcp module needs Java 17 (the MCP Java SDK's baseline): its testJava11 is disabled.
 name: CI
 
 on:

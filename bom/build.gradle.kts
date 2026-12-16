@@ -11,6 +11,7 @@ dependencies {
         api(project(":intelligence"))
         api(project(":datawarehouse"))
         api(project(":dbaas"))
+        api(project(":mcp"))
     }
 }
 

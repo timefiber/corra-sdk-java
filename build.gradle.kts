@@ -25,6 +25,8 @@ val publishedModules = mapOf(
     "intelligence" to "intelligence",
     "datawarehouse" to "datawarehouse",
     "dbaas" to "dbaas",
+    // Optional add-on (Java 17+): connect agents to the Corra Warehouse MCP with the official MCP Java SDK.
+    "mcp" to "corra-mcp",
 )
 
 extra["jacksonVersion"] = jacksonVersion
@@ -67,7 +69,7 @@ configure(subprojects.filter { it.name in publishedModules.keys }) {
     tasks.withType<Jar>().configureEach {
         manifest {
             attributes(
-                "Automatic-Module-Name" to "co.timefiber.corra." + (if (name == "core") "core" else "services." + project.name),
+                "Automatic-Module-Name" to "co.timefiber.corra." + (if (name == "core") "core" else if (project.name == "mcp") "mcp" else "services." + project.name),
                 "Implementation-Title" to artifact,
                 "Implementation-Version" to project.version,
                 "Implementation-Vendor" to "Timefiber Co. Nigeria Limited",
@@ -198,10 +200,12 @@ val aggregateJavadoc = tasks.register<Javadoc>("aggregateJavadoc") {
     o.windowTitle = "Corra SDK for Java ${project.version}"
     o.addStringOption("Xdoclint:all,-missing", "-quiet")
     o.links("https://docs.oracle.com/en/java/javase/11/docs/api/")
-    o.source = "11"
+    // corra-mcp is compiled for Java 17 (the MCP Java SDK's baseline); the rest of the API is Java 11.
+    o.source = "17"
     o.group("Core", "co.timefiber.corra.core*")
     o.group("Corra Intelligence", "co.timefiber.corra.services.intelligence*")
     o.group("Corra Data Warehouse", "co.timefiber.corra.services.datawarehouse*")
     o.group("Corra DBaaS", "co.timefiber.corra.services.dbaas*")
+    o.group("MCP (Corra Warehouse MCP, Corra Capabilities MCP)", "co.timefiber.corra.mcp*")
     o.bottom = "Copyright 2026 Timefiber Co. Nigeria Limited. Corra SDK for Java, Apache License 2.0."
 }

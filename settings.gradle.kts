@@ -5,7 +5,7 @@ plugins {
 
 rootProject.name = "corra-sdk-java"
 
-include("codegen", "bom", "core", "intelligence", "datawarehouse", "dbaas")
+include("codegen", "bom", "core", "intelligence", "datawarehouse", "dbaas", "mcp")
 project(":intelligence").projectDir = file("services/intelligence")
 project(":datawarehouse").projectDir = file("services/datawarehouse")
 project(":dbaas").projectDir = file("services/dbaas")
