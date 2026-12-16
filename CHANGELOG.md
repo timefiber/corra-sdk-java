@@ -51,7 +51,7 @@ First public release.
   `InvalidScopeException`, `TemporarilyUnavailableException`, ...), tool denials (`AccessDeniedException`,
   `ThrottlingException` for `budget_reached`) and failures by kind; `McpDiscoveryException`.
 - `CapabilitiesMcp`: Corra Capabilities MCP server URLs and OAuth discovery (no headless sign-in: the person
-  consents in the Tenant App).
+  consents in Corra Data Warehouse).
 - Developer guide sample `mcp-warehouse-java` (run against an in-process Warehouse MCP).
 
 ### Added

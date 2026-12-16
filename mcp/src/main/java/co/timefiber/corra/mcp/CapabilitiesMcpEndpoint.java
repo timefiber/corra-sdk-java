@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * A Corra Capabilities MCP server's discovered OAuth metadata: what an MCP host's own authorization-code + PKCE
- * flow needs (public client, scope {@code corra.capabilities}, the person consents in the Tenant App and signs in to
+ * flow needs (public client, scope {@code corra.capabilities}, the person consents in Corra Data Warehouse and signs in to
  * Corra).
  *
  * @param resource the server URL: the RFC 8707 {@code resource} to ask for

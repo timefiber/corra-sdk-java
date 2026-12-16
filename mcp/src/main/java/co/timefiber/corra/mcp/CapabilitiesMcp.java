@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
  * Helpers for the Corra Capabilities MCP, which lets an approved assistant use Corra AS A PERSON, inside one
  * workspace, with that person's consent.
  *
- * <p>There is deliberately no headless sign-in: the person reviews the request in the Tenant App and signs in to
+ * <p>There is deliberately no headless sign-in: the person reviews the request in Corra Data Warehouse and signs in to
  * Corra on Corra's own pages (OAuth 2.1 authorization code with PKCE S256, public clients only). An MCP host does
  * that flow with its own OAuth client (the official MCP SDKs have one); these helpers give it the server URLs and the
  * discovered metadata. See the Capabilities MCP integrator reference.

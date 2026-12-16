@@ -4,7 +4,7 @@ import co.timefiber.corra.core.exception.AccessDeniedException;
 import co.timefiber.corra.core.exception.CorraServiceException;
 
 /**
- * The Warehouse MCP token endpoint answered {@code unauthorized_client}: the workload has not passed its bounded test in the Tenant App yet.
+ * The Warehouse MCP token endpoint answered {@code unauthorized_client}: the workload has not passed its bounded test in Corra Data Warehouse yet.
  *
  * <p>Named by the rule shared with the Corra SDKs for Python and .NET ({@code UnauthorizedClientError} there).
  */

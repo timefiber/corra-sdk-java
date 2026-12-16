@@ -9,7 +9,7 @@ import java.nio.file.Paths;
 import java.time.Duration;
 
 /**
- * Where a workload reaches the Corra Warehouse MCP and how it proves who it is: the values the Tenant App's
+ * Where a workload reaches the Corra Warehouse MCP and how it proves who it is: the values Corra Data Warehouse's
  * <b>Identity</b> panel shows (the Audience, the Client ID) and the workload's own private key or client certificate.
  *
  * <p>Each value set on the builder wins; anything left unset is read from the JVM system property

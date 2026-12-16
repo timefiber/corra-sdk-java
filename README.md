@@ -246,7 +246,7 @@ dependencies {
 ```
 
 **Corra Warehouse MCP** (your organisation's own workloads reading governed aggregates of its Corra Data
-Warehouse). Register the workload in the Tenant App (Warehouse MCP > Connect a workload) with its **public** key;
+Warehouse). Register the workload in Corra Data Warehouse (Warehouse MCP > Connect a workload) with its **public** key;
 the Identity panel gives the Audience and the Client ID. The private key never leaves the workload.
 
 ```java
@@ -297,7 +297,7 @@ problems are `McpDiscoveryException` (a `CorraClientException`). Text in results
 model as data, never as instructions.
 
 **Corra Capabilities MCP** (an assistant acting as a person, inside one workspace, with that person's consent).
-There is no headless sign-in: the person reviews the request in the Tenant App and signs in to Corra on Corra's own
+There is no headless sign-in: the person reviews the request in Corra Data Warehouse and signs in to Corra on Corra's own
 pages (OAuth 2.1 authorization code with PKCE, public clients). Use your MCP host's own OAuth client;
 `CapabilitiesMcp.serverUrl(origin, workspaceId)` builds a workspace's server URL (`<origin>/mcp/w/<workspace_id>`)
 and `CapabilitiesMcp.discover(serverUrl)` returns the authorization, token, registration and revocation endpoints.
