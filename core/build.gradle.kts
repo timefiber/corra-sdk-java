@@ -25,7 +25,7 @@ the<SourceSetContainer>()["main"].resources.srcDir(versionResource)
 // Shared test helpers for the service modules (conformance checks against error-names.json and the contracts).
 apply(plugin = "java-test-fixtures")
 dependencies {
-    "testFixturesImplementation"(platform("org.junit:junit-bom:5.11.4"))
+    "testFixturesImplementation"(platform("org.junit:junit-bom:6.1.3"))
     "testFixturesImplementation"("org.junit.jupiter:junit-jupiter-api")
     "testFixturesImplementation"("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:$jacksonVersion")
 }

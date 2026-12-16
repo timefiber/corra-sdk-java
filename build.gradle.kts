@@ -16,7 +16,7 @@ plugins {
 
 val jacksonVersion = "2.18.2"
 val slf4jVersion = "2.0.16"
-val junitVersion = "5.11.4"
+val junitVersion = "6.1.3"
 val wiremockVersion = "3.10.0"
 val logbackVersion = "1.5.15"
 
